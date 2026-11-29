@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+data/
+runs/
+models/*.task
+app/model.onnx
+app/model.json
+wandb/
+.ipynb_checkpoints/

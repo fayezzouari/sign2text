@@ -1,0 +1,49 @@
+# ASL pre-training on Google ISLR (250 signs, 21 signers).
+seed: 42
+out_dir: /kaggle/working/runs/asl_transformer
+
+data:
+  root: /kaggle/input/islr-processed   # output of notebook 01 (python -m src.preprocess islr)
+  landmarks: [hands, lips, pose]       # experiment 2: [hands] / [hands, lips] / [hands, lips, pose]
+  n_val_signers: 2                     # split by participant_id: 17 train / 2 val / 2 test
+  n_test_signers: 2
+  val_signers: null                    # or an explicit list of participant ids
+  test_signers: null
+  num_signs: null                      # e.g. 50 -> fast ablations on a 50-sign subset
+  max_clips_per_sign: null             # experiment 6: 2 / 5 / 10
+
+model:
+  name: transformer                    # experiment 1: transformer / lstm / cnn1d
+  d_model: 192                         # experiment 4: 128 / 192 / 256
+  num_layers: 4                        # experiment 4: 2 / 4 / 6
+  num_heads: 4
+  ff_mult: 2
+  dropout: 0.25
+  max_len: 64
+  pos_encoding: sinusoidal             # experiment 5: sinusoidal / learned
+  conv_stem: false                     # fallback: 1D conv before attention
+
+train:
+  epochs: 80
+  batch_size: 128
+  lr: 1.0e-3
+  weight_decay: 0.05
+  warmup_epochs: 5
+  label_smoothing: 0.1
+  grad_clip: 1.0
+  amp: true
+  num_workers: 4
+  init_from: null
+  freeze_epochs: 0
+
+augment:                               # experiment 3: enabled: false, or set one probability to 0
+  enabled: true
+  mirror: 0.5
+  affine: 0.8
+  speed: 0.5
+  frame_drop: 0.3
+  landmark_dropout: 0.3
+
+log:
+  wandb: false                         # true + WANDB_API_KEY (Kaggle: Add-ons -> Secrets)
+  project: sign2text

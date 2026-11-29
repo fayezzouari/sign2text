@@ -1,0 +1,27 @@
+# One sign per line (ASCII names are easiest for file paths; the app can show any label).
+# Check each sign with a Tunisian Sign Language video or a local deaf association.
+hello
+thank_you
+help
+pain
+doctor
+water
+yes
+no
+where
+toilet
+one
+two
+three
+four
+five
+please
+sorry
+medicine
+hospital
+emergency
+name
+understand
+again
+wait
+good

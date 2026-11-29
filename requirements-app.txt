@@ -1,0 +1,9 @@
+# recorder + live demo (laptop with a webcam). Python 3.10-3.12 recommended for mediapipe wheels.
+numpy
+pandas
+mediapipe
+opencv-python
+onnxruntime
+pyttsx3          # offline text-to-speech
+pillow           # drawing non-Latin labels
+# optional, Arabic: gTTS (online TTS), arabic-reshaper, python-bidi (correct Arabic shaping on screen)

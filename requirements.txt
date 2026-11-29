@@ -1,0 +1,12 @@
+# training, evaluation, export, tests (Kaggle images already have most of these)
+torch>=2.1
+numpy
+pandas
+pyarrow
+pyyaml
+tqdm
+matplotlib
+onnx
+onnxruntime
+pytest
+# optional: wandb

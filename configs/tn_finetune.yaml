@@ -1,0 +1,18 @@
+# Fine-tune the ASL model on the recorded Tunisian signs.
+base: asl_transformer.yaml
+out_dir: /kaggle/working/runs/tn_finetune
+
+data:
+  root: /kaggle/working/tn-processed   # python -m src.preprocess tunisian (done in notebook 03)
+  n_val_signers: 1
+  n_test_signers: 1                    # one person held out entirely
+  test_signers: null                   # set e.g. [p05] to pin the test signer
+
+train:
+  epochs: 40
+  batch_size: 32
+  lr: 3.0e-4
+  warmup_epochs: 2
+  init_from: /kaggle/input/asl-transformer-weights/best.pt   # set to null to train from scratch (exp. 6)
+  freeze_epochs: 5                     # head only for 5 epochs, then everything
+  num_workers: 2
