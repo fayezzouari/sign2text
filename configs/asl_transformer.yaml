@@ -11,6 +11,7 @@ data:
   test_signers: null
   num_signs: null                      # e.g. 50 -> fast ablations on a 50-sign subset
   max_clips_per_sign: null             # experiment 6: 2 / 5 / 10
+  motion_lags: []                      # e.g. [1, 2]: add per-point displacement over 1 and 2 frames
 
 model:
   name: transformer                    # experiment 1: transformer / lstm / cnn1d

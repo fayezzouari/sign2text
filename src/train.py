@@ -98,10 +98,11 @@ def make_splits(cfg: dict, augment: bool = True):
 
     groups = d.get("landmarks", ["hands", "lips", "pose"])
     aug = Augmenter(cfg.get("augment"), seed) if augment else None
+    lags = d.get("motion_lags") or []
     datasets = {
-        "train": SignDataset(cache, idx["train"], groups, label_map, aug),
-        "val": SignDataset(cache, idx["val"], groups, label_map),
-        "test": SignDataset(cache, idx["test"], groups, label_map),
+        "train": SignDataset(cache, idx["train"], groups, label_map, aug, lags),
+        "val": SignDataset(cache, idx["val"], groups, label_map, motion_lags=lags),
+        "test": SignDataset(cache, idx["test"], groups, label_map, motion_lags=lags),
     }
     info = {"label_names": label_names, "signers": split["signers"], "groups": groups,
             "sizes": {k: len(v) for k, v in idx.items()}}

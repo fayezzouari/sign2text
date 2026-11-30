@@ -11,7 +11,7 @@ from torch.utils.data import Dataset
 
 from . import landmarks as L
 from .augment import Augmenter
-from .preprocess import to_features
+from .preprocess import make_features
 
 
 @dataclass
@@ -69,16 +69,18 @@ def limit_clips_per_sign(indices: np.ndarray, labels: np.ndarray, k: int, seed: 
 
 class SignDataset(Dataset):
     def __init__(self, cache: Cache, indices: np.ndarray, groups: list[str],
-                 label_map: dict[int, int] | None = None, augment: Augmenter | None = None):
+                 label_map: dict[int, int] | None = None, augment: Augmenter | None = None,
+                 motion_lags=()):
         self.cache = cache
         self.indices = np.asarray(indices)
         self.point_idx = L.select_points(groups)
         self.label_map = label_map
         self.augment = augment
+        self.motion_lags = tuple(int(k) for k in motion_lags or ())
 
     @property
     def feature_dim(self) -> int:
-        return len(self.point_idx) * 2
+        return len(self.point_idx) * 2 * (1 + len(self.motion_lags))
 
     def __len__(self) -> int:
         return len(self.indices)
@@ -89,7 +91,7 @@ class SignDataset(Dataset):
         length = int(self.cache.lengths[j])
         if self.augment is not None:
             clip, length = self.augment(clip, length)
-        x = to_features(clip, self.point_idx)
+        x = make_features(clip, length, self.point_idx, self.motion_lags)
         mask = np.arange(len(x)) < max(length, 1)  # never fully empty
         y = int(self.cache.labels[j])
         if self.label_map is not None:

@@ -35,7 +35,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src import landmarks as L  # noqa: E402
-from src.preprocess import preprocess_clip, to_features  # noqa: E402
+from src.preprocess import make_features, preprocess_clip  # noqa: E402
 
 TRAIN_FPS = 30.0  # ISLR clips: median ~28 frames per ~1 s sign
 
@@ -122,6 +122,7 @@ class Recognizer:
         meta = json.loads(model_path.with_suffix(".json").read_text())
         self.names = meta["label_names"]
         self.point_idx = np.array(meta["point_idx"])
+        self.motion_lags = meta.get("motion_lags", [])
         self.num_frames = meta["num_frames"]
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = threads
@@ -136,7 +137,7 @@ class Recognizer:
     def probs(self, raw: np.ndarray) -> np.ndarray:
         """raw [T, P, 3] (NaN = missing) -> class probabilities."""
         clip, length = preprocess_clip(raw, self.num_frames)
-        x = to_features(clip, self.point_idx)[None].astype(np.float32)
+        x = make_features(clip, length, self.point_idx, self.motion_lags)[None]
         self._mask[:] = False
         self._mask[0, : max(length, 1)] = True
         logits = self.sess.run(None, {"x": x, "mask": self._mask})[0][0]

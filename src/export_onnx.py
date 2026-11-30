@@ -49,6 +49,7 @@ def export(ckpt_path: str | Path, out_path: str | Path, opset: int = 17) -> Path
         "label_names": ckpt["label_names"],
         "groups": groups,
         "point_idx": L.select_points(groups).tolist(),
+        "motion_lags": list(ckpt["cfg"]["data"].get("motion_lags") or []),
         "num_frames": num_frames,
         "in_dim": ckpt["in_dim"],
         "source_checkpoint": str(ckpt_path),

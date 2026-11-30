@@ -1,0 +1,6 @@
+# Run A: base transformer + motion features (displacement over 1 and 2 frames).
+base: asl_transformer.yaml
+out_dir: /kaggle/working/runs/asl_motion
+
+data:
+  motion_lags: [1, 2]                  # input 178 -> 534 features per frame

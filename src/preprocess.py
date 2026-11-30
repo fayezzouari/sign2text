@@ -91,6 +91,32 @@ def to_features(clip: np.ndarray, point_idx: np.ndarray | None = None) -> np.nda
     return clip.reshape(*clip.shape[:-2], -1)
 
 
+def motion(clip: np.ndarray, length: int, lag: int) -> np.ndarray:
+    """Per-point displacement over `lag` frames: clip[t] - clip[t - lag], [T, P, 2].
+
+    Zero for the first `lag` frames, for padding, and wherever either frame is
+    missing the point (missing points are stored as exactly (0, 0)).
+    """
+    d = np.zeros_like(clip)
+    if length > lag:
+        cur, prev = clip[lag:length], clip[: length - lag]
+        present = ~(cur == 0).all(-1) & ~(prev == 0).all(-1)
+        d[lag:length] = np.where(present[..., None], cur - prev, 0.0)
+    return d
+
+
+def make_features(clip: np.ndarray, length: int, point_idx: np.ndarray | None = None,
+                  motion_lags=()) -> np.ndarray:
+    """Model input for one clip: positions (+ motion for each lag) -> [T, F].
+
+    F = 2 * points * (1 + len(motion_lags)). Used by training and the live app.
+    """
+    if point_idx is not None:
+        clip = clip[:, point_idx, :]
+    parts = [clip] + [motion(clip, length, int(k)) for k in motion_lags]
+    return np.concatenate(parts, axis=-1).reshape(len(clip), -1).astype(np.float32)
+
+
 # ----------------------------------------------------------------------------- cache builders
 
 def _save(out: Path, clips, lengths, labels, signers, label_names, source: str) -> None:

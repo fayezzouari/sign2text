@@ -1,0 +1,18 @@
+# Run B: motion features + stronger regularization, to close the 21-point train/val gap.
+base: asl_motion.yaml
+out_dir: /kaggle/working/runs/asl_motion_reg
+
+model:
+  dropout: 0.3
+
+train:
+  epochs: 120
+  weight_decay: 0.08
+
+augment:
+  enabled: true
+  mirror: 0.5
+  affine: 0.9
+  speed: 0.7
+  frame_drop: 0.5
+  landmark_dropout: 0.5

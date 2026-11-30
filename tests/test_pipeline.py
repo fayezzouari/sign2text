@@ -118,3 +118,36 @@ def test_train_finetune_export(tmp_path):
     meta = json.loads(onnx_path.with_suffix(".json").read_text())
     assert meta["in_dim"] == 2 * len(meta["point_idx"])
     torch.set_num_threads(1)
+
+
+def test_motion_features():
+    from src.preprocess import make_features, motion
+
+    clip, n = preprocess_clip(fake_raw(20))
+    clip[5, L.LEFT_HAND] = 0  # left hand missing in frame 5
+    d = motion(clip, n, 1)
+    assert (d[0] == 0).all() and (d[n:] == 0).all()
+    assert np.allclose(d[3], clip[3] - clip[2])
+    assert (d[5, L.LEFT_HAND] == 0).all() and (d[6, L.LEFT_HAND] == 0).all()
+    x = make_features(clip, n, L.select_points(["hands"]), [1, 2])
+    assert x.shape == (NUM_FRAMES, 42 * 2 * 3)
+
+
+def test_motion_train_export_and_app(tmp_path):
+    from app.live import Recognizer
+    from src.export_onnx import export
+    from src.train import load_config, train
+
+    make_cache(tmp_path / "cache")
+    cfg = load_config("configs/asl_motion_reg.yaml", [
+        "data.root=" + str(tmp_path / "cache"), "data.n_val_signers=1", "data.n_test_signers=1",
+        "train.epochs=2", "train.batch_size=16", "train.num_workers=0", "train.warmup_epochs=1",
+        "model.d_model=32", "model.num_layers=1", "out_dir=" + str(tmp_path / "run")])
+    assert cfg["data"]["motion_lags"] == [1, 2] and cfg["model"]["dropout"] == 0.3
+    train(cfg)
+    onnx_path = export(tmp_path / "run" / "best.pt", tmp_path / "m.onnx")
+    meta = json.loads(onnx_path.with_suffix(".json").read_text())
+    assert meta["motion_lags"] == [1, 2] and meta["in_dim"] == 89 * 2 * 3
+    rec = Recognizer(onnx_path)
+    p = rec.probs(fake_raw(25))
+    assert p.shape == (4,) and abs(p.sum() - 1) < 1e-5

@@ -221,6 +221,36 @@ df.round(4)'''),
     code("!rm -rf /kaggle/working/sign2text"),
 ]
 
-for name, cells, gpu in [("01_preprocess", NB1, False), ("02_train_asl", NB2, True), ("03_finetune_tn", NB3, True), ("04_ablations", NB4, True)]:
+NB5 = [
+    md("""
+# 05 · Motion features + stronger regularization (full 250 signs)
+Attach: the output of notebook 01. Accelerator: GPU. Baseline (notebook 02): test top-1 0.626, val 0.619.
+- **A** `asl_motion.yaml`: + displacement over 1 and 2 frames (input 178 -> 534), same training as 02.
+- **B** `asl_motion_reg.yaml`: A + dropout 0.3, weight decay 0.08, stronger augmentation, 120 epochs.
+The run with the best validation accuracy is evaluated and exported to ONNX.
+"""),
+    code(SETUP),
+    code('''DATA = os.path.dirname(sorted(glob.glob("/kaggle/input/**/islr-processed/meta.json", recursive=True))[0])
+OUT = "/kaggle/working/runs"
+print("data:", DATA)'''),
+    code("!python -m src.train --config configs/asl_motion.yaml --set data.root={DATA} out_dir={OUT}/asl_motion"),
+    code("!python -m src.train --config configs/asl_motion_reg.yaml --set data.root={DATA} out_dir={OUT}/asl_motion_reg"),
+    code('''import json, pandas as pd
+rows = [{"run": "baseline (nb 02)", "val_top1": 0.6192, "test_top1": 0.6263, "test_top5": 0.8316, "test_macro_f1": 0.6229}]
+for name in ["asl_motion", "asl_motion_reg"]:
+    r = json.load(open(f"{OUT}/{name}/results.json"))
+    rows.append({"run": name, "val_top1": r["val"]["top1"], "test_top1": r["test"]["top1"],
+                 "test_top5": r["test"]["top5"], "test_macro_f1": r["test"]["macro_f1"]})
+df = pd.DataFrame(rows)
+df.to_csv(f"{OUT}/summary.csv", index=False)
+best = max(rows[1:], key=lambda r: r["val_top1"])["run"]   # chosen on validation, not test
+print("best on validation:", best)
+df.round(4)'''),
+    code('''!python -m src.evaluate --ckpt {OUT}/{best}/best.pt --split test
+!python -m src.export_onnx --ckpt {OUT}/{best}/best.pt --out {OUT}/{best}/model.onnx'''),
+    code("!rm -rf /kaggle/working/sign2text"),
+]
+
+for name, cells, gpu in [("01_preprocess", NB1, False), ("02_train_asl", NB2, True), ("03_finetune_tn", NB3, True), ("04_ablations", NB4, True), ("05_motion", NB5, True)]:
     (HERE / f"{name}.ipynb").write_text(json.dumps(notebook(cells, gpu), indent=1))
     print("wrote", HERE / f"{name}.ipynb")
