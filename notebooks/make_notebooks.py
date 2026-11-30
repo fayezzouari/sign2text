@@ -184,6 +184,43 @@ ax.figure.savefig(f"{OUT}/exp6.png", dpi=150)'''),
     code('!rm -rf /kaggle/working/sign2text'),
 ]
 
-for name, cells, gpu in [("01_preprocess", NB1, False), ("02_train_asl", NB2, True), ("03_finetune_tn", NB3, True)]:
+NB4 = [
+    md("""
+# 04 · Ablations on a 50-sign subset (40 epochs each)
+Attach: the output of notebook 01. Accelerator: GPU. Every run uses the same signer split and seed.
+"""),
+    code(SETUP),
+    code('''DATA = os.path.dirname(sorted(glob.glob("/kaggle/input/**/islr-processed/meta.json", recursive=True))[0])
+OUT = "/kaggle/working/ablations"
+FAST = "data.num_signs=50 train.epochs=40"
+runs = {
+    "transformer (base)":   "",
+    "lstm":                 "model.name=lstm",
+    "cnn1d":                "model.name=cnn1d",
+    "hands only":           "data.landmarks=[hands]",
+    "hands + lips":         "data.landmarks=[hands,lips]",
+    "no augmentation":      "augment.enabled=false",
+    "learned PE":           "model.pos_encoding=learned",
+    "L=2":                  "model.num_layers=2",
+    "conv stem":            "model.conv_stem=true",
+}'''),
+    code('''import json, time, pandas as pd
+rows = []
+for name, extra in runs.items():
+    slug = name.replace(" ", "_").replace("(", "").replace(")", "").replace("+", "plus")
+    t0 = time.time()
+    !python -m src.train --config configs/asl_transformer.yaml --set data.root={DATA} out_dir={OUT}/{slug} train.num_workers=4 {FAST} {extra} > {OUT}_{slug}.txt 2>&1
+    r = json.load(open(f"{OUT}/{slug}/results.json"))
+    rows.append({"run": name, "params_M": round(r["num_params"] / 1e6, 2), "minutes": round((time.time() - t0) / 60, 1),
+                 "val_top1": r["val"]["top1"], "test_top1": r["test"]["top1"], "test_top5": r["test"]["top5"],
+                 "test_macro_f1": r["test"]["macro_f1"]})
+    print(rows[-1])
+df = pd.DataFrame(rows)
+df.to_csv(f"{OUT}/summary.csv", index=False)
+df.round(4)'''),
+    code("!rm -rf /kaggle/working/sign2text"),
+]
+
+for name, cells, gpu in [("01_preprocess", NB1, False), ("02_train_asl", NB2, True), ("03_finetune_tn", NB3, True), ("04_ablations", NB4, True)]:
     (HERE / f"{name}.ipynb").write_text(json.dumps(notebook(cells, gpu), indent=1))
     print("wrote", HERE / f"{name}.ipynb")

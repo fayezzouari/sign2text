@@ -4,6 +4,5 @@ pandas
 mediapipe
 opencv-python
 onnxruntime
-pyttsx3          # offline text-to-speech
-pillow           # drawing non-Latin labels
-# optional, Arabic: gTTS (online TTS), arabic-reshaper, python-bidi (correct Arabic shaping on screen)
+pyttsx3          # offline text-to-speech on Linux/Windows (macOS uses `say`)
+# optional: gTTS (online TTS, e.g. Arabic)

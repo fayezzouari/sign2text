@@ -69,13 +69,25 @@ then uses the Tasks API `HolisticLandmarker` and downloads `models/holistic_land
    as a private dataset `tunisian-signs`. Get consent from each person first.
 5. **`03_finetune_tn`** (GPU): preprocess, fine-tune (head only for 5 epochs, then everything),
    experiment 6 (scratch vs pretrained × 2/5/10 clips per sign), ONNX export.
-6. **Live demo** on a laptop: download `model.onnx` + `model.json` from the notebook output, then
+6. **Live demo** on a laptop. Get `model.onnx` + `model.json` (notebook output, or
+   `python -m src.export_onnx --ckpt <best.pt> --out app/model.onnx`), then
    ```bash
-   python app/live.py --model app/model.onnx                      # English labels, offline TTS
-   python app/live.py --model app/model.onnx --tts gtts --lang ar --font /path/to/arabic.ttf
+   python app/live.py                                   # webcam 0, app/model.onnx
+   python app/live.py --benchmark 300                   # per-stage latency on your machine
+   python app/live.py --video clip.mp4 --no-window      # a file instead of the webcam
    ```
    Keys: `q` quit · `c` clear · `s` speak sentence · `d` debug panel · `p` push-to-sign mode ·
-   `space` start/stop a sign in push-to-sign mode. Words below 0.6 confidence show as "?".
+   `space` start/stop a sign in push-to-sign mode.
+
+   How it keeps latency low:
+   - A capture thread keeps only the newest frame, so MediaPipe never works on a backlog.
+   - The model (~0.7 ms with ONNX Runtime, one thread) runs every 2nd frame during a sign.
+   - A word is committed early when the same prediction stays ≥ 0.8 for 3 runs. Otherwise it
+     is committed 0.4 s after the hands leave the frame, or after 0.6 s of still hands.
+   - Live frames are resampled to 30 fps by timestamp, the speed of the training clips.
+
+   Words below 0.6 confidence show as "?". Tune with `--early-conf`, `--threshold`, `--gone`,
+   `--hold`. Speech uses macOS `say` by default (`--tts pyttsx3|gtts|none`).
 
 ## Running locally
 

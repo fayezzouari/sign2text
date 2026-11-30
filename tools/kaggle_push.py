@@ -25,6 +25,7 @@ NOTEBOOKS = {
     "02": ("02_train_asl", "sign2text-02-train-asl", True, [], ["sign2text-01-preprocess"], []),
     "03": ("03_finetune_tn", "sign2text-03-finetune-tn", True, [], ["sign2text-02-train-asl"],
            ["tunisian-signs"]),
+    "04": ("04_ablations", "sign2text-04-ablations", True, [], ["sign2text-01-preprocess"], []),
 }
 
 
