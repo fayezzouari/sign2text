@@ -27,6 +27,7 @@ NOTEBOOKS = {
            ["tunisian-signs"]),
     "04": ("04_ablations", "sign2text-04-ablations", True, [], ["sign2text-01-preprocess"], []),
     "05": ("05_motion", "sign2text-05-motion", True, [], ["sign2text-01-preprocess"], []),
+    "06": ("06_fast", "sign2text-06-fast", True, [], ["sign2text-01-preprocess"], []),
 }
 
 

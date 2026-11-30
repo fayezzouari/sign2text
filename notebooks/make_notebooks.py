@@ -251,6 +251,35 @@ df.round(4)'''),
     code("!rm -rf /kaggle/working/sign2text"),
 ]
 
-for name, cells, gpu in [("01_preprocess", NB1, False), ("02_train_asl", NB2, True), ("03_finetune_tn", NB3, True), ("04_ablations", NB4, True), ("05_motion", NB5, True)]:
+NB6 = [
+    md("""
+# 06 · Smaller, faster models with motion features (full 250 signs)
+Attach: the output of notebook 01. Accelerator: GPU. Reference (notebook 05, `asl_motion`, 4 layers, d=192):
+val 0.639, test 0.655. Same data, split, seed and 80 epochs; only the size changes.
+"""),
+    code(SETUP),
+    code('''DATA = os.path.dirname(sorted(glob.glob("/kaggle/input/**/islr-processed/meta.json", recursive=True))[0])
+OUT = "/kaggle/working/runs"
+runs = {
+    "motion_L2":      "model.num_layers=2",
+    "motion_L2_d128": "model.num_layers=2 model.d_model=128",
+}'''),
+    code('''for name, extra in runs.items():
+    print("=" * 20, name)
+    !python -m src.train --config configs/asl_motion.yaml --set data.root={DATA} out_dir={OUT}/{name} {extra}
+    !python -m src.export_onnx --ckpt {OUT}/{name}/best.pt --out {OUT}/{name}/model.onnx'''),
+    code('''import json, pandas as pd
+rows = [{"run": "motion_L4 (nb 05)", "params_M": 1.34, "val_top1": 0.6386, "test_top1": 0.6549, "test_top5": 0.8509, "test_macro_f1": 0.6537}]
+for name in runs:
+    r = json.load(open(f"{OUT}/{name}/results.json"))
+    rows.append({"run": name, "params_M": round(r["num_params"] / 1e6, 2), "val_top1": r["val"]["top1"],
+                 "test_top1": r["test"]["top1"], "test_top5": r["test"]["top5"], "test_macro_f1": r["test"]["macro_f1"]})
+df = pd.DataFrame(rows)
+df.to_csv(f"{OUT}/summary.csv", index=False)
+df.round(4)'''),
+    code("!rm -rf /kaggle/working/sign2text"),
+]
+
+for name, cells, gpu in [("01_preprocess", NB1, False), ("02_train_asl", NB2, True), ("03_finetune_tn", NB3, True), ("04_ablations", NB4, True), ("05_motion", NB5, True), ("06_fast", NB6, True)]:
     (HERE / f"{name}.ipynb").write_text(json.dumps(notebook(cells, gpu), indent=1))
     print("wrote", HERE / f"{name}.ipynb")
