@@ -7,5 +7,6 @@ runs/
 models/*.task
 app/model.onnx
 app/model.json
+app/v1/
 wandb/
 .ipynb_checkpoints/
